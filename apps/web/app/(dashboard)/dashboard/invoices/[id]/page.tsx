@@ -591,18 +591,18 @@ function TaxTemplate({ invoice, isInterState }: any) {
         </div>
 
         <div className="grid grid-cols-2 border-b border-black">
-          <div className="p-3 border-r border-black">
+          <div className="p-3 border-r border-black overflow-hidden min-w-0">
             <p className="font-bold mb-1">Billed To:</p>
-            <p className="font-bold">{invoice.customer.name}</p>
-            <p>{invoice.billingAddress || invoice.customer.address}</p>
-            {invoice.customer.gstin && <p>GSTIN: {invoice.customer.gstin}</p>}
+            <p className="font-bold break-words">{invoice.customer.name}</p>
+            <p className="break-words whitespace-pre-wrap">{invoice.billingAddress || invoice.customer.address}</p>
+            {invoice.customer.gstin && <p className="break-words">GSTIN: {invoice.customer.gstin}</p>}
             {invoice.customer.stateCode && <p>State: {invoice.customer.stateCode}</p>}
-            {invoice.customerDetails && <p>Attention: {invoice.customerDetails}</p>}
+            {invoice.customerDetails && <p className="break-words">Attention: {invoice.customerDetails}</p>}
           </div>
           <div className="p-3" />
         </div>
 
-        <div className="bg-neutral-200 border-b border-black px-2 py-1 font-bold text-[10px]">Professional Fees (Taxable)</div>
+        <div className="bg-neutral-200 border-t-2 border-b border-black px-2 py-1 font-bold text-[10px]">Professional Fees (Taxable)</div>
         <table className="w-full text-[10px] border-collapse">
           <thead>
             <tr className="bg-neutral-100 border-b border-black">
@@ -634,7 +634,7 @@ function TaxTemplate({ invoice, isInterState }: any) {
 
         {reimbItems.length > 0 && (
           <>
-            <div className="bg-neutral-200 border-y border-black px-2 py-1 font-bold text-[10px]">
+            <div className="bg-neutral-200 border-t-2 border-b border-black px-2 py-1 font-bold text-[10px]">
               Reimbursement of Out-of-Pocket Expenses (At Actuals — No GST)
             </div>
             <table className="w-full text-[10px] border-collapse">

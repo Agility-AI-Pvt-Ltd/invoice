@@ -127,6 +127,10 @@ Font.register({
   ],
 });
 
+// Keep whole words intact so wrapped address/particulars text does not
+// hyphenate past cell borders (e.g. "Ma-" / "hadev").
+Font.registerHyphenationCallback((word) => [word]);
+
 // ─── MODERN TEMPLATE ────────────────────────────────────────────────
 const modernStyles = StyleSheet.create({
   page: { fontFamily: "Inter", fontSize: 9, color: "#1a1a1a", backgroundColor: "#ffffff", padding: 0 },
@@ -643,16 +647,24 @@ const taxStyles = StyleSheet.create({
     borderBottomColor: "#000000",
   },
   row: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: "#000000" },
-  half: { width: "50%", padding: 8, borderRightWidth: 1, borderRightColor: "#000000" },
-  halfLast: { width: "50%", padding: 8 },
-  bold: { fontFamily: "Helvetica-Bold", fontSize: 9, marginBottom: 3 },
-  line: { lineHeight: 1.45, marginBottom: 1 },
-  metaLine: { flexDirection: "row", marginBottom: 2 },
+  half: {
+    width: "50%",
+    padding: 8,
+    borderRightWidth: 1,
+    borderRightColor: "#000000",
+    overflow: "hidden",
+  },
+  halfLast: { width: "50%", padding: 8, overflow: "hidden" },
+  bold: { fontFamily: "Helvetica-Bold", fontSize: 9, marginBottom: 3, width: "100%" },
+  line: { lineHeight: 1.45, marginBottom: 1, width: "100%" },
+  metaLine: { flexDirection: "row", marginBottom: 2, width: "100%" },
   metaLabel: { width: 110, fontFamily: "Helvetica-Bold" },
   metaVal: { flex: 1 },
   sectionHead: {
     fontFamily: "Helvetica-Bold",
     padding: 5,
+    borderTopWidth: 2,
+    borderTopColor: "#000000",
     borderBottomWidth: 1,
     borderBottomColor: "#000000",
     backgroundColor: "#f0f0f0",
