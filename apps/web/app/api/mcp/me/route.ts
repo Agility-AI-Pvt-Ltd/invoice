@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@repo/db";
 import { handleApiError } from "@/lib/errors";
 import { getMcpApiSessionOrThrow } from "@/lib/mcp-api-auth";
+import { amountScale } from "@/lib/money";
 
 export async function GET(req: Request) {
   const context = "api:mcp:me";
@@ -37,6 +38,8 @@ export async function GET(req: Request) {
         name: session.user.name,
       },
       organization,
+      // Stored money values are divided by this to get rupees (1 or 100).
+      amountScale: amountScale(),
     });
   } catch (error) {
     return handleApiError(error, context);
