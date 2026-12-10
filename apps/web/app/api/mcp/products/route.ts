@@ -1,7 +1,11 @@
 import { Prisma, prisma } from "@repo/db";
-import { handleApiError } from "@/lib/errors";
+import { ApiErrors, handleApiError } from "@/lib/errors";
 import { getMcpApiSessionOrThrow } from "@/lib/mcp-api-auth";
 import { NextResponse } from "next/server";
+import { logApiAction } from "@/lib/api-utils";
+import { productConflictMessage } from "@/lib/domain/products";
+import { mcpProductSelect, parseMcpProductBody, serializeMcpProduct } from "@/lib/mcp-products";
+import { readJsonObject } from "@/lib/mcp-route-utils";
 
 function boundedInteger(value: string | null, fallback: number, min: number, max: number) {
   const parsed = Number(value);
@@ -73,6 +77,50 @@ export async function GET(req: Request) {
       total,
       hasMore: offset + products.length < total,
     });
+  } catch (error) {
+    return handleApiError(error, context);
+  }
+}
+
+export async function POST(req: Request) {
+  const context = "api:mcp:products:create";
+
+  try {
+    const { organization } = await getMcpApiSessionOrThrow(req.headers);
+    const body = await readJsonObject(req);
+    const { data, ignoredFields } = await parseMcpProductBody(body, organization.id);
+    if (!data.name) throw ApiErrors.BAD_REQUEST("name: Name is required");
+
+    let product;
+    try {
+      product = await prisma.product.create({
+        data: {
+          ...data,
+          name: data.name,
+          productKind: data.productKind ?? "GOOD",
+          price: data.price ?? 0,
+          organizationId: organization.id,
+        },
+        select: mcpProductSelect,
+      });
+    } catch (err) {
+      const conflict = productConflictMessage(err);
+      if (conflict) throw ApiErrors.CONFLICT(conflict);
+      throw err;
+    }
+
+    await logApiAction(prisma, organization.id, "Product", product.id, "CREATED", {
+      name: product.name,
+      source: "mcp",
+    });
+
+    return NextResponse.json(
+      {
+        product: serializeMcpProduct(product),
+        ...(ignoredFields.length ? { ignoredFields } : {}),
+      },
+      { status: 201 },
+    );
   } catch (error) {
     return handleApiError(error, context);
   }
