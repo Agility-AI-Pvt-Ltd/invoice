@@ -2,16 +2,21 @@
 
 import { prisma } from "@repo/db";
 import { requireAuth } from "@/lib/auth";
-import { revalidatePath } from "next/dist/server/web/spec-extension/revalidate";
+import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
+import {
+  normalizeOptionalText,
+  normalizeTaxRate,
+  productConflictMessage,
+  toStoredProductPrice,
+} from "@/lib/domain/products";
 
 /**
  * Normalizes optional string fields from FormData.
  * Returns null if empty, to avoid unique constraint issues with "" in Postgres.
  */
 function normalize(val: FormDataEntryValue | null): string | null {
-  const s = val ? String(val).trim() : "";
-  return s === "" ? null : s;
+  return normalizeOptionalText(val);
 }
 
 export async function addProduct(formData: FormData) {
@@ -22,9 +27,9 @@ export async function addProduct(formData: FormData) {
     if (!organizationId) throw new Error("No organization found");
 
     const name = normalize(formData.get("name"))!;
-    const price = parseFloat(formData.get("price") as string) || 0;
+    const price = toStoredProductPrice(formData.get("price") as string);
     const hsnCode = normalize(formData.get("hsnCode"));
-    const taxRate = parseFloat(formData.get("taxRate") as string) || 0;
+    const taxRate = normalizeTaxRate(formData.get("taxRate") as string);
     const sku = normalize(formData.get("sku"));
     const productKind = (formData.get("productKind") as "GOOD" | "SERVICE") || "SERVICE";
 
@@ -44,10 +49,8 @@ export async function addProduct(formData: FormData) {
     return { success: true };
   } catch (err: any) {
     logger.error(context, "Failed to add product", err);
-    if (err.code === "P2002") {
-      const field = err.meta?.target?.includes("sku") ? "SKU" : "field";
-      return { error: `A product with this ${field} already exists in your catalog.` };
-    }
+    const conflict = productConflictMessage(err);
+    if (conflict) return { error: conflict };
     return { error: err.message || "An unexpected error occurred." };
   }
 }
@@ -60,9 +63,9 @@ export async function updateProduct(id: string, formData: FormData) {
     if (!organizationId) throw new Error("No organization found");
 
     const name = normalize(formData.get("name"))!;
-    const price = parseFloat(formData.get("price") as string) || 0;
+    const price = toStoredProductPrice(formData.get("price") as string);
     const hsnCode = normalize(formData.get("hsnCode"));
-    const taxRate = parseFloat(formData.get("taxRate") as string) || 0;
+    const taxRate = normalizeTaxRate(formData.get("taxRate") as string);
     const sku = normalize(formData.get("sku"));
     const productKind = (formData.get("productKind") as "GOOD" | "SERVICE") || "SERVICE";
 
@@ -82,10 +85,8 @@ export async function updateProduct(id: string, formData: FormData) {
     return { success: true };
   } catch (err: any) {
     logger.error(context, "Failed to update product", err, { productId: id });
-    if (err.code === "P2002") {
-      const field = err.meta?.target?.includes("sku") ? "SKU" : "field";
-      return { error: `A product with this ${field} already exists in your catalog.` };
-    }
+    const conflict = productConflictMessage(err);
+    if (conflict) return { error: conflict };
     return { error: err.message || "An unexpected error occurred." };
   }
 }

@@ -60,6 +60,7 @@ function toSafeApiPath(path: string[]) {
   if (resource === "expenses") {
     if (id === "summary" && path.length === 2) return "/api/expenses/summary";
     if (id === "report" && path.length === 2) return "/api/expenses/report";
+    if (id === "heatmap" && path.length === 2) return "/api/expenses/heatmap";
     if (id === "ledger") {
       if (path.length === 2) return "/api/expenses/ledger";
       if (path.length === 3 && action) {
@@ -82,6 +83,8 @@ function toSafeApiPath(path: string[]) {
         "payment-link",
         "send-email",
         "send-whatsapp",
+        "status",
+        "pdf",
       ].includes(action) &&
       path.length === 3
     ) {
@@ -146,6 +149,10 @@ export async function GET(req: Request, context: RouteContext) {
 }
 
 export async function POST(req: Request, context: RouteContext) {
+  return proxyToAppApi(req, context);
+}
+
+export async function PUT(req: Request, context: RouteContext) {
   return proxyToAppApi(req, context);
 }
 
